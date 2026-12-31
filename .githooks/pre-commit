@@ -1,0 +1,9 @@
+#!/bin/sh
+# Block commits that put an account id in default.properties.
+if git diff --cached --name-only | grep -qx 'default.properties'; then
+  if git show :default.properties | grep -Eq '^accountId=[^[:space:]]+'; then
+    echo "ERROR: default.properties has a non-empty accountId. Remove it before committing." >&2
+    echo "Hint: git restore --staged default.properties" >&2
+    exit 1
+  fi
+fi

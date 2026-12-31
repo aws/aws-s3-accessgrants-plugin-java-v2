@@ -77,33 +77,10 @@ import static software.amazon.awssdk.s3accessgrants.plugin.internal.S3AccessGran
 import static software.amazon.awssdk.s3accessgrants.plugin.internal.S3AccessGrantsUtils.BUCKET_LOCATION_PROPERTY;
 import static software.amazon.awssdk.s3accessgrants.plugin.internal.S3AccessGrantsUtils.PERMISSION_PROPERTY;
 
-/** Readme.md (will be moved to readme or contributing guide in the repo)
- * Before running the integration tests with your account be aware that the integration tests make requests to the AWS accounts
- * incurring costs to the account owner. Also, the resources created will be cleaned up after each test. That means additional
- * costs will be incurred for each time tests are run. A workaround we suggest would be to disable teardown method in {@link S3AccessGrantsIntegrationTestsUtils}
- * and
- * re-enable it when you are sure that you no longer need the resources.
- *
- * To run the integration tests, create a role with the name aws-s3-access-grants-sdk-plugin-integration-role in your account. Assume the credentials of this account you want to use. By default, we try to identify the
- * credentials from the 'aws-test-account' profile.
- *
- * Note - The role that is assumed to work with the tests needs to contain below actions at least for the tests to run properly.
- *                 "s3:PutObject",
- *                 "s3:GetObject",
- *                 "s3:DeleteObject",
- *                 "s3:ListBucket",
- *                 "s3:CreateBucket",
- *                 "s3:DeleteBucket",
- *                 "s3:GetDataAccess",
- *                 "s3:CreateAccessGrantsInstance",
- *                 "s3:CreateAccessGrants",
- *                 "s3:CreateAccessGrantsLocation",
- *                 "s3:ListAccessGrants",
- *                 "s3:GetAccessGrant",
- *                 "iam:CreateRole",
- *                 "iam:DeleteRole",
- *                 "iam:CreatePolicy"
- *
+/**
+ * Integration tests that make real AWS calls and incur costs. The account, regions, IAM role and credentials profile
+ * come from {@code default.properties} ({@code credentialsProfile} names the profile). See "Integration Tests"
+ * in CONTRIBUTING.md for setup and the IAM policies the role needs.
  */
 
 
@@ -173,7 +150,7 @@ public class S3AccessGrantsIntegrationTests {
                         metricPublisher,
                         clientsCache, overrideConfig));
 
-        String bucketName = "access-grants-sdk-create-test-unsupported-operation";
+        String bucketName = "access-grants-sdk-create-test-unsupported-operation-" + S3AccessGrantsIntegrationTestsUtils.randomSuffixGenerator(7);
 
         S3Client s3client = S3AccessGrantsIntegrationTestsUtils.s3clientBuilder(authSchemeProvider, identityProvider, S3AccessGrantsIntegrationTestsUtils.TEST_REGION);
 

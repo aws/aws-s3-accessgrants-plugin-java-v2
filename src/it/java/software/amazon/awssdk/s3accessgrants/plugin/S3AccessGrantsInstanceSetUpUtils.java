@@ -22,7 +22,6 @@ import java.util.ArrayList;
 import java.util.Properties;
 
 import software.amazon.awssdk.regions.Region;
-import software.amazon.awssdk.services.iam.IamClient;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3control.S3ControlClient;
 import software.amazon.awssdk.auth.credentials.ProfileCredentialsProvider;
@@ -40,8 +39,6 @@ public class S3AccessGrantsInstanceSetUpUtils {
 
     private static S3ControlClient s3ControlClientForCrossRegion = null;
 
-    private static IamClient iamClient = null;
-
     private static String accessGrantsInstanceLocationId = null;
 
     private static String accessGrantsInstanceLocationIdForCrossRegion = null;
@@ -57,8 +54,6 @@ public class S3AccessGrantsInstanceSetUpUtils {
     private static List<String> registeredAccessGrants = new ArrayList<>();
 
     private static List<String> registeredAccessGrantsForCrossRegion = new ArrayList<>();
-
-    private static String iamPolicyArn;
 
     public static void setUpAccessGrantsInstanceForTests() throws IOException {
         String defaultPropertiesFilePath = System.getProperty("user.dir")+"/default.properties";
@@ -94,16 +89,9 @@ public class S3AccessGrantsInstanceSetUpUtils {
         accessGrantsArnCrossRegion  =  S3AccessGrantsIntegrationTestsUtils.createAccessGrantsInstance(s3ControlClientForCrossRegion,
                 S3AccessGrantsIntegrationTestsUtils.TEST_ACCOUNT);
 
-        iamClient =
-            S3AccessGrantsIntegrationTestsUtils.iamClientBuilder(profileCredentialsProvider,
-                             S3AccessGrantsIntegrationTestsUtils.TEST_REGION);
-
-        iamPolicyArn = S3AccessGrantsInstanceSetUpUtils.createS3AccessGrantsIAMPolicy();
-        iamRoleArn = S3AccessGrantsIntegrationTestsUtils.createS3AccessGrantsIAMRole(iamClient,
-                                                                                     S3AccessGrantsIntegrationTestsUtils.ACCESS_GRANTS_IAM_ROLE_NAME,
-                                                                                     createS3AccessGrantsIAMTrustRelationship(),
-                                                                                     S3AccessGrantsIntegrationTestsUtils.TEST_ACCOUNT);
-        S3AccessGrantsIntegrationTestsUtils.attachPolicyToRole(iamClient, S3AccessGrantsIntegrationTestsUtils.ACCESS_GRANTS_IAM_ROLE_NAME, iamPolicyArn);
+        // The user creates this role and its policy (see CONTRIBUTING.md); the tests never modify IAM, so they can't widen the role.
+        iamRoleArn = "arn:aws:iam::" + S3AccessGrantsIntegrationTestsUtils.TEST_ACCOUNT + ":role/"
+                     + S3AccessGrantsIntegrationTestsUtils.ACCESS_GRANTS_IAM_ROLE_NAME;
 
 
 
@@ -171,83 +159,6 @@ public class S3AccessGrantsInstanceSetUpUtils {
 
     }
 
-    public static String createS3AccessGrantsIAMPolicy() {
-
-        String policyStatement = "{\n"
-                                 + "   \"Version\":\"2012-10-17\",\n"
-                                 + "   \"Statement\":[\n"
-                                 + "      {\n"
-                                 + "         \"Effect\":\"Allow\",\n"
-                                 + "         \"Action\":[\n"
-                                 + "            \"s3:PutObject\",\n"
-                                 + "            \"s3:GetObject\",\n"
-                                 + "            \"s3:DeleteObject\"\n"
-                                 + "         ],\n"
-                                 + "         \"Resource\":[\n"
-                                 + "            \"arn:aws:s3:::"+S3AccessGrantsIntegrationTestsUtils.TEST_BUCKET_NAME+"/*\"\n"
-                                 + "         ]\n"
-                                 + "      },\n"
-                                 + "      {\n"
-                                 + "         \"Effect\":\"Allow\",\n"
-                                 + "         \"Action\":[\n"
-                                 + "            \"s3:ListBucket\"\n"
-                                 + "         ],\n"
-                                 + "         \"Resource\":[\n"
-                                 + "            \"arn:aws:s3:::"+S3AccessGrantsIntegrationTestsUtils.TEST_BUCKET_NAME+"\""
-                                 + "         ]\n"
-                                 + "      },\n"
-                                 + "       {\n"
-                                 + "         \"Effect\":\"Allow\",\n"
-                                 + "         \"Action\":[\n"
-                                 + "            \"*\""
-                                 + "         ],\n"
-                                 + "         \"Resource\":[\n"
-                                 + "            \"*\""
-                                 + "         ]\n"
-                                 + "      }"
-                                 + "   ]\n"
-                                 + "}";
-
-    return S3AccessGrantsIntegrationTestsUtils.createS3AccessGrantsIAMPolicy(iamClient,
-                                                                             S3AccessGrantsIntegrationTestsUtils.ACCESS_GRANTS_POLICY_NAME,
-                                                                             policyStatement,
-                                                                             S3AccessGrantsIntegrationTestsUtils.TEST_ACCOUNT);
-
-    }
-
-    public static String createS3AccessGrantsIAMTrustRelationship() {
-        return "{\n"
-               + "  \"Version\": \"2012-10-17\",\n"
-               + "  \"Statement\": [\n"
-               + "    {\n"
-               + "      \"Sid\": \"Stmt1685556427189\",\n"
-               + "      \"Action\": [\"sts:AssumeRole\"],\n"
-               + "      \"Effect\": \"Allow\",\n"
-               + "      \"Principal\": {\"Service\": \"access-grants.s3.amazonaws.com\"}\n"
-               + "    },\n"
-               + "    {\n"
-               + "      \"Action\": [\"sts:AssumeRole\"],\n"
-               + "      \"Effect\": \"Allow\",\n"
-               + "      \"Principal\": {\"AWS\": \""+S3AccessGrantsIntegrationTestsUtils.TEST_ACCOUNT+"\"}\n"
-               + "    }\n"
-               + "  ]\n"
-               + "}";
-    }
-
-    public static String createS3AccessGrantsConsumerIAMTrustRelationship() {
-        return "{\n"
-               + "  \"Version\": \"2012-10-17\",\n"
-               + "  \"Statement\": [\n"
-               + "    {\n"
-               + "      \"Sid\": \"Stmt1685556427189\",\n"
-               + "      \"Action\": [\"sts:AssumeRole\"],\n"
-               + "      \"Effect\": \"Allow\",\n"
-               + "      \"Principal\": {\"AWS\": \"" + S3AccessGrantsIntegrationTestsUtils.TEST_ACCOUNT + "\"}\n"
-               + "    }\n"
-               + "  ]\n"
-               + "}";
-    }
-
     public static void CreateAccessGrantsBucket(S3Client s3Client, String bucketName) {
         try {
             S3AccessGrantsIntegrationTestsUtils.CreateBucket(s3Client, bucketName);
@@ -301,10 +212,6 @@ public class S3AccessGrantsInstanceSetUpUtils {
         S3AccessGrantsIntegrationTestsUtils.deleteBucket(s3Client, S3AccessGrantsIntegrationTestsUtils.TEST_BUCKET_READWRITE);
 
         S3AccessGrantsIntegrationTestsUtils.deleteBucket(s3ClientForCrossRegion, S3AccessGrantsIntegrationTestsUtils.TEST_BUCKET_READWRITE_CROSS_REGION);
-
-        S3AccessGrantsIntegrationTestsUtils.detachPolicy(iamClient, S3AccessGrantsInstanceSetUpUtils.iamPolicyArn, S3AccessGrantsIntegrationTestsUtils.ACCESS_GRANTS_IAM_ROLE_NAME);
-
-        S3AccessGrantsIntegrationTestsUtils.deletePolicy(iamClient, S3AccessGrantsInstanceSetUpUtils.iamPolicyArn);
 
     }
 }

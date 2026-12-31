@@ -15,14 +15,6 @@
 
 package software.amazon.awssdk.s3accessgrants.plugin;
 
-import software.amazon.awssdk.services.iam.IamClient;
-import software.amazon.awssdk.services.iam.model.CreatePolicyRequest;
-import software.amazon.awssdk.services.iam.model.EntityAlreadyExistsException;
-import software.amazon.awssdk.services.iam.model.CreateRoleRequest;
-import software.amazon.awssdk.services.iam.model.AttachRolePolicyRequest;
-import software.amazon.awssdk.services.iam.model.DeletePolicyRequest;
-import software.amazon.awssdk.services.iam.model.DeleteRoleRequest;
-import software.amazon.awssdk.services.iam.model.DetachRolePolicyRequest;
 import software.amazon.awssdk.services.s3control.S3ControlAsyncClientBuilder;
 import software.amazon.awssdk.utils.Logger;
 
@@ -99,8 +91,6 @@ public class S3AccessGrantsIntegrationTestsUtils {
 
     public static final String TEST_OBJECT2 = TEST_LOCATION_2+"file2.txt";
 
-    public static final String ACCESS_GRANTS_POLICY_NAME = "access-grants-policy-sdk-v2-test";
-
     public static String ACCESS_GRANTS_IAM_ROLE_NAME;
 
     public static final String ALLOWED_BUCKET_PREFIX = TEST_LOCATION_1+"*";
@@ -159,15 +149,6 @@ public class S3AccessGrantsIntegrationTestsUtils {
                                            Region region) {
 
         return S3Client.builder()
-                .region(region)
-                .credentialsProvider(identityProvider)
-                .build();
-
-    }
-
-    public static IamClient iamClientBuilder(IdentityProvider<AwsCredentialsIdentity> identityProvider, Region region) {
-
-        return IamClient.builder()
                 .region(region)
                 .credentialsProvider(identityProvider)
                 .build();
@@ -363,49 +344,6 @@ public class S3AccessGrantsIntegrationTestsUtils {
                 && getAccessGrantResponse.accessGrantsLocationConfiguration().s3SubPrefix().equals(s3prefix);
     }
 
-    public static String createS3AccessGrantsIAMPolicy(IamClient iamClient, String policyName, String policyStatement,
-                                                       String accountId) {
-
-        try {
-            CreatePolicyRequest createPolicyRequest =
-                    CreatePolicyRequest.builder().policyDocument(policyStatement).policyName(policyName).build();
-
-            return iamClient.createPolicy(createPolicyRequest).policy().arn();
-        } catch (EntityAlreadyExistsException e) {
-            return "arn:aws:iam::" + accountId + ":policy/" + policyName;
-        }
-
-    }
-
-    public static String createS3AccessGrantsIAMRole(IamClient iamClient, String roleName, String trustPolicy, String accountId) {
-
-        try {
-
-            CreateRoleRequest request =
-                    CreateRoleRequest.builder().roleName(roleName).assumeRolePolicyDocument(trustPolicy).build();
-
-            return iamClient.createRole(request).role().arn();
-
-        } catch (EntityAlreadyExistsException e) {
-            logger.info(() ->"IAM role is already existing " + "arn:aws:iam::" + accountId +
-                    ":role/" + roleName);
-            return "arn:aws:iam::" + accountId + ":role/" + roleName;
-
-        }
-
-    }
-
-    public static void attachPolicyToRole(IamClient iamClient, String roleName, String policyArn) {
-
-        AttachRolePolicyRequest rolePolicyRequest = AttachRolePolicyRequest.builder()
-                .roleName(roleName)
-                .policyArn(policyArn)
-                .build();
-
-        iamClient.attachRolePolicy(rolePolicyRequest);
-
-    }
-
     public static void deleteAccessGrant(S3ControlClient s3ControlClient, String accessGrantId,
                                          String accountId) {
         try {
@@ -475,42 +413,6 @@ public class S3AccessGrantsIntegrationTestsUtils {
         } catch (Exception e) {
             logger.info(() -> "bucket cannot be deleted during test teardown! "+ e.getMessage());
             throw e;
-        }
-    }
-
-    public static void deletePolicy(IamClient iamClient, String policyArn) {
-        try {
-            DeletePolicyRequest deletePolicyRequest = DeletePolicyRequest.builder().policyArn(policyArn).build();
-
-            iamClient.deletePolicy(deletePolicyRequest);
-            logger.info(() -> "successfully deleted the policy during test teardown!");
-        } catch (Exception e) {
-            logger.info(() -> "Policy cannot be deleted during test teardown! "+ e.getMessage());
-        }
-    }
-
-    private static void deleteRole(IamClient iamClient, String roleName) {
-        try {
-            DeleteRoleRequest deleteRoleRequest =
-                    DeleteRoleRequest.builder().roleName(roleName).build();
-            iamClient.deleteRole(deleteRoleRequest);
-            logger.info(() -> "successfully deleted the role during test teardown!");
-        } catch (Exception e) {
-            logger.info(() -> "role cannot be deleted during test teardown! "+ e.getMessage());
-        }
-    }
-
-    public static void detachPolicy(IamClient iamClient, String policyArn, String roleName) {
-        try {
-            DetachRolePolicyRequest detachRolePolicyRequest =
-                    DetachRolePolicyRequest.builder().roleName(roleName)
-                            .policyArn(policyArn)
-                            .build();
-
-            iamClient.detachRolePolicy(detachRolePolicyRequest);
-            logger.info(() -> "successfully deleted the role policy during test teardown!");
-        } catch (Exception e) {
-            logger.info(() -> "policy cannot be detached form the role during test teardown! "+e.getMessage());
         }
     }
 

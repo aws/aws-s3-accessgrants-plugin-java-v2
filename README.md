@@ -16,6 +16,7 @@ S3 ACCESS GRANTS is a feature from S3 that allows its customers to configure fin
 ---
 * Use [GitHub flow](https://docs.github.com/en/get-started/quickstart/github-flow) to commit/review/collaborate on changes
 * After a PR is approved/merged, please delete the PR branch both remotely and locally
+* Integration tests are opt-in. See [Integration Tests](CONTRIBUTING.md#integration-tests) for setup
 
 ### Building From Source
 
@@ -29,6 +30,7 @@ Linux:
 Windows:
 
 ```./mvnw.cmd clean install```
+
 ### USING THE PLUGIN
 
 ---
